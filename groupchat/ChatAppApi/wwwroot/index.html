@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SignalR Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .chat-container {
+            background: #fff;
+            width: 400px;
+            height: 600px;
+            display: flex;
+            flex-direction: column;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #0078d7;
+            color: #fff;
+            padding: 15px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        #messagesList {
+            flex: 1;
+            padding: 15px;
+            list-style: none;
+            margin: 0;
+            overflow-y: auto;
+            background: #f9f9f9;
+        }
+
+        #messagesList li {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 75%;
+            clear: both;
+        }
+
+        #messagesList li.you {
+            background: #0078d7;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        #messagesList li.other {
+            background: #e5e5ea;
+            color: black;
+            margin-right: auto;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+            background: #fff;
+        }
+
+        .chat-input input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+        #userInput {
+            width: 100px;
+        }
+
+        #messageInput {
+            flex: 1;
+        }
+
+        .chat-input button {
+            padding: 10px 15px;
+            border: none;
+            background: #0078d7;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chat-input button:hover {
+            background: #005a9e;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">💬 Group Chat</div>
+        <ul id="messagesList"></ul>
+        <div class="chat-input">
+            <input id="userInput" type="text" placeholder="Your name">
+            <input id="messageInput" type="text" placeholder="Type a message">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("http://localhost:5003/chathub")
+            .build();
+
+        connection.on("ReceiveMessage", (user, message) => {
+            const li = document.createElement("li");
+            const currentUser = document.getElementById("userInput").value;
+            li.textContent = `${user}: ${message}`;
+            li.className = user === currentUser ? "you" : "other";
+            document.getElementById("messagesList").appendChild(li);
+            li.scrollIntoView(); // auto-scroll
+        });
+
+        connection.start().catch(err => console.error(err));
+
+        function sendMessage() {
+            const user = document.getElementById("userInput").value.trim();
+            const message = document.getElementById("messageInput").value.trim();
+
+            if (!user || !message) return;
+
+            connection.invoke("SendMessage", user, message)
+                      .catch(err => console.error(err));
+
+            document.getElementById("messageInput").value = "";
+        }
+    </script>
+</body>
+</html>
